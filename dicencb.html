@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Dice</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+
+<style>
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 80px;
+    background: #ececec;
+    position: relative;
+    overflow: hidden;
+}
+
+/* BOARD GAME BACKGROUND */
+.bg-pattern {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-color: #e8e8e8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cg fill='none' stroke='%23c8c8c8' stroke-width='1.2'%3E%3Crect x='10' y='10' width='28' height='28' rx='5'/%3E%3Ccircle cx='19' cy='19' r='2.5'/%3E%3Ccircle cx='29' cy='29' r='2.5'/%3E%3Cpath d='M70 8 L90 8 L80 22 L90 36 L70 36 L80 22 Z'/%3E%3Crect x='110' y='5' width='30' height='40' rx='4'/%3E%3Cpath d='M118 18 h14 M118 24 h10'/%3E%3Cpath d='M165 10 l3 8 h8 l-6.5 5 2.5 8 -7-4.5 -7 4.5 2.5-8 -6.5-5 h8z'/%3E%3Cpath d='M20 80 C20 74 28 70 28 78 C28 70 36 74 36 80 C36 86 28 92 28 92 C28 92 20 86 20 80z'/%3E%3Cpath d='M75 65 C72 70 68 76 72 82 L84 82 C88 76 84 70 81 65Z M78 82 L78 95 M73 95 h10'/%3E%3Crect x='110' y='70' width='22' height='22' rx='4'/%3E%3Ccircle cx='116' cy='76' r='2'/%3E%3Ccircle cx='126' cy='86' r='2'/%3E%3Ccircle cx='165' cy='80' r='12'/%3E%3Ccircle cx='165' cy='80' r='8'/%3E%3Crect x='8' y='120' width='32' height='32' rx='6'/%3E%3Ccircle cx='18' cy='130' r='2.5'/%3E%3Ccircle cx='30' cy='130' r='2.5'/%3E%3Ccircle cx='18' cy='142' r='2.5'/%3E%3Ccircle cx='30' cy='142' r='2.5'/%3E%3Crect x='65' y='115' width='36' height='50' rx='5'/%3E%3Cpath d='M74 130 h18 M74 138 h14 M74 146 h10'/%3E%3Cpath d='M115 125 C115 121 120 119 120 123 C120 119 125 121 125 125 C125 129 120 133 120 133 C120 133 115 129 115 125z'/%3E%3Cpath d='M158 110 h16 v12 C174 130 168 134 166 134 C164 134 158 130 158 122Z M162 134 L162 142 M158 142 h16'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 200px 200px;
+}
+
+/* TITLE */
+.title {
+    position: relative;
+    z-index: 2;
+    font-family: 'Fredoka One', cursive;
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: #f5c200;
+    -webkit-text-stroke: 1.5px #b07800;
+    text-shadow:
+        0 3px 0 #b07800,
+        3px 6px 0 rgba(0,0,0,0.15);
+    margin-bottom: 12px;
+    user-select: none;
+}
+
+/* CARD */
+.card {
+    position: relative;
+    z-index: 2;
+    background: rgba(240,240,240,0.82);
+    backdrop-filter: blur(6px);
+    border-radius: 14px;
+    padding: 12px 16px 16px;
+    width: 360px;
+    max-width: 96vw;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+}
+
+.card-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #222;
+    text-align: center;
+    margin-bottom: 10px;
+    -webkit-text-stroke: 0.4px #444;
+}
+
+/* DROPDOWNS */
+.selects-row {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 12px;
+}
+
+.selects-row select {
+    flex: 1;
+    padding: 6px 8px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    border: 1.5px solid #bbb;
+    border-radius: 6px;
+    background: white;
+    color: #222;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0 L6 8 L12 0' fill='none' stroke='%23666' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+}
+
+/* DICE */
+.dice-container {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.die {
+    width: 46px;
+    height: 46px;
+    border-radius: 9px;
+    position: relative;
+    box-shadow:
+        inset 0 -3px rgba(0,0,0,0.18),
+        0 4px 10px rgba(0,0,0,0.18);
+}
+
+.die::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+}
+
+/* COLORS */
+.red    { background: linear-gradient(145deg, #ff3333, #cc0000); }
+.orange { background: linear-gradient(145deg, #ffaa00, #dd7700); }
+.yellow { background: linear-gradient(145deg, #ffe030, #ccaa00); }
+.green  { background: linear-gradient(145deg, #22cc44, #0a8f28); }
+.blue   { background: linear-gradient(145deg, #3388ff, #1144cc); }
+.purple { background: linear-gradient(145deg, #bb44ff, #7700cc); }
+
+/* ROLL ANIMATION */
+.roll {
+    animation: rollDice 0.6s ease-in-out;
+}
+
+@keyframes rollDice {
+    0%   { transform: translateY(0) rotate(0deg); }
+    50%  { transform: translateY(-12px) rotate(180deg); }
+    100% { transform: translateY(0) rotate(360deg); }
+}
+
+/* ROLL BUTTON */
+.roll-btn {
+    width: 100%;
+    padding: 8px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 12px;
+    letter-spacing: 2px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #ffd400, #f0b800);
+    color: white;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.18);
+    box-shadow: 0 3px 0 #aa8000, 0 5px 16px rgba(0,0,0,0.13);
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    margin-bottom: 10px;
+    display: block;
+}
+
+.roll-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #aa8000;
+}
+
+/* COLOR LEGEND */
+.legend {
+    text-align: center;
+    font-size: 9px;
+    color: #888;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: 0.3px;
+}
+.legend span { font-weight: 900; margin: 0 2px; }
+.c-red    { color: #e82020; }
+.c-orange { color: #f5920a; }
+.c-yellow { color: #b89000; }
+.c-green  { color: #1ab84e; }
+.c-blue   { color: #2a6ef5; }
+.c-purple { color: #9b35ff; }
+
+/* THEME DROPDOWN */
+.theme-row {
+    display: flex;
+    justify-content: center;
+}
+
+.theme-row select {
+    padding: 6px 14px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    border: 2px solid #bbb;
+    border-radius: 8px;
+    background: white;
+    color: #222;
+    cursor: pointer;
+    min-width: 130px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0 L6 8 L12 0' fill='none' stroke='%23666' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+
+/* ROLL SCREEN */
+.roll-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ececec;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.roll-screen.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.roll-screen .dice-big {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+}
+
+.roll-screen .die-big {
+    width: 100px;
+    height: 100px;
+    border-radius: 20px;
+    position: relative;
+    box-shadow:
+        inset 0 -6px rgba(0,0,0,0.2),
+        0 8px 24px rgba(0,0,0,0.22);
+}
+
+.roll-screen .die-big::after {
+    content: "";
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+}
+
+
+.panel-group {
+    position: fixed;
+    bottom: 10px;
+    right: 0;
+    z-index: 10;
+}
+
+.panel {
+    width: 200px;
+    background: white;
+    padding: 10px;
+    border-radius: 10px 0 0 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    font-size: 12px;
+    transition: transform 0.3s ease;
+    transform: translateX(196px);
+}
+
+.panel-group:hover .panel {
+    transform: translateX(0);
+}
+
+.panel select {
+    width: 100%;
+    margin-bottom: 5px;
+    font-family: 'Nunito', sans-serif;
+}
+
+.small-btn {
+    width: 100%;
+    margin-top: 5px;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    background: #333;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    border: none;
+    font-family: 'Nunito', sans-serif;
+}
+
+.small-btn.active {
+    background: #1fc71f;
+}
+
+</style>
+</head>
+<body>
+
+<div class="bg-pattern"></div>
+
+<div class="title">ONLINE DICE</div>
+
+<div class="card">
+    <div class="card-title">ROLL COLOR DICE</div>
+
+    <div class="selects-row">
+        <select id="diceCountSel" disabled>
+            <option>4 DICE</option>
+        </select>
+        <select id="diceTypeSel" disabled>
+            <option>COLOR DICE</option>
+        </select>
+        <select id="betSel" disabled>
+            <option>NO BETS</option>
+        </select>
+    </div>
+
+    <div class="dice-container">
+        <div class="die red"    id="die1"></div>
+        <div class="die orange" id="die2"></div>
+        <div class="die yellow" id="die3"></div>
+        <div class="die green"  id="die4"></div>
+    </div>
+
+    <button class="roll-btn" onclick="rollAll()">ROLL AGAIN !</button>
+
+    <div class="legend">
+        Possible colors are:
+        <span class="c-red">Red</span>
+        <span class="c-orange">Orange</span>
+        <span class="c-yellow">Yellow</span>
+        <span class="c-green">Green</span>
+        <span class="c-blue">Blue</span>
+        and
+        <span class="c-purple">Purple</span>
+    </div>
+
+    <div class="theme-row">
+        <select onchange="setBG(this.value)">
+            <option value="light">B&amp;W</option>
+            <option value="dark">DARK</option>
+            <option value="gradient">GRADIENT</option>
+        </select>
+    </div>
+</div>
+
+<!-- ROLL SCREEN -->
+<div class="roll-screen" id="rollScreen">
+    <div class="dice-big" id="diceBig"></div>
+</div>
+
+<!-- HIDDEN PANEL -->
+<div class="panel-group">
+    <div class="panel">
+        <h4>Controls</h4>
+    <select id="c1"></select>
+    <select id="c2"></select>
+    <select id="c3"></select>
+    <select id="c4"></select>
+    <button class="small-btn" id="randBtn" onclick="toggleRandom()">RANDOM ROLL</button>
+</div>
+</div><!-- end panel-group -->
+
+<script>
+
+function setBG(type){
+    if(type === "dark"){
+        document.body.style.background = "#1e1e1e";
+    } else if(type === "gradient"){
+        document.body.style.background = "linear-gradient(135deg,#74ebd5,#9face6)";
+    } else {
+        document.body.style.background = "#ececec";
+    }
+}
+
+const colors = ['red','orange','yellow','green','blue','purple'];
+
+let selectedColors = ['red','orange','yellow','green'];
+let dice = [...selectedColors];
+let randomMode = false;
+
+const selects = [
+    document.getElementById("c1"),
+    document.getElementById("c2"),
+    document.getElementById("c3"),
+    document.getElementById("c4")
+];
+
+for(let s of selects){
+    colors.forEach(c=>{
+        let opt = document.createElement("option");
+        opt.value = c;
+        opt.innerText = c;
+        s.appendChild(opt);
+    });
+}
+
+selects.forEach((s,i)=>{
+    s.value = selectedColors[i];
+    s.addEventListener("change", ()=>{
+        selectedColors[i] = s.value;
+    });
+});
+
+function update(i){
+    document.getElementById('die'+(i+1)).className = 'die ' + dice[i];
+}
+
+function animate(el){
+    el.classList.remove("roll");
+    void el.offsetWidth;
+    el.classList.add("roll");
+}
+
+function toggleRandom(){
+    randomMode = !randomMode;
+    const btn = document.getElementById("randBtn");
+    if(randomMode){
+        btn.classList.add("active");
+        btn.innerText = "RANDOM ON";
+    } else {
+        btn.classList.remove("active");
+        btn.innerText = "RANDOM ROLL";
+    }
+}
+
+function rollAll(){
+    let finalColors = [];
+    if(randomMode){
+        let pool = [...colors].sort(()=>Math.random()-0.5).slice(0,3);
+        finalColors = [pool[0], pool[1], pool[2], pool[Math.floor(Math.random()*3)]];
+        finalColors.sort(()=>Math.random()-0.5);
+    } else {
+        finalColors = selectedColors.slice(0,4);
+        const unique = [...new Set(finalColors)];
+        if(unique.length === 4){
+            const dupColor = unique[Math.floor(Math.random()*4)];
+            const replaceIdx = Math.floor(Math.random()*4);
+            finalColors[replaceIdx] = dupColor;
+        }
+    }
+
+    // Build big dice on roll screen
+    const diceBig = document.getElementById('diceBig');
+    diceBig.innerHTML = '';
+    for(let i = 0; i < 4; i++){
+        const d = document.createElement('div');
+        d.className = 'die-big ' + (dice[i] || selectedColors[i]);
+        d.id = 'diebig' + i;
+        diceBig.appendChild(d);
+    }
+
+    // Show roll screen
+    const screen = document.getElementById('rollScreen');
+    screen.style.background = document.body.style.background || '#ececec';
+    screen.classList.add('active');
+
+    let done = 0;
+    for(let i = 0; i < 4; i++){
+        const el = document.getElementById('diebig' + i);
+        let spins = 0;
+        const interval = setInterval(()=>{
+            el.classList.remove('roll');
+            void el.offsetWidth;
+            el.classList.add('roll');
+
+            const c = spins < 12
+                ? colors[Math.floor(Math.random()*colors.length)]
+                : finalColors[i];
+            el.className = 'die-big ' + c + (spins < 12 ? ' roll' : '');
+
+            spins++;
+            if(spins > 12){
+                clearInterval(interval);
+                el.className = 'die-big ' + finalColors[i];
+                // also update the small die
+                dice[i] = finalColors[i];
+                update(i);
+                done++;
+                if(done === 4){
+                    // return to main screen after short pause
+                    setTimeout(()=>{
+                        screen.classList.remove('active');
+                    }, 800);
+                }
+            }
+        }, 80);
+    }
+}
+
+</script>
+</body>
+</html>
